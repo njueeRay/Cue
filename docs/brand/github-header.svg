@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="400" viewBox="0 0 1440 400" role="img" aria-labelledby="title desc">
+  <title id="title">Cue 会议助手</title>
+  <desc id="desc">从会前准备到现场应答。一段声音在纸页间化作文字。</desc>
+  <defs>
+    <linearGradient id="clay" x2="0" y2="1">
+      <stop stop-color="#de7a57"/>
+      <stop offset="1" stop-color="#b34d33"/>
+    </linearGradient>
+    <linearGradient id="voice" gradientUnits="userSpaceOnUse" x1="635" x2="965">
+      <stop stop-color="#ead7c9"/>
+      <stop offset=".65" stop-color="#c65e39"/>
+      <stop offset="1" stop-color="#ab4427"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="400" rx="28" fill="#faf7ef"/>
+  <g transform="translate(87 99) scale(3.5)">
+    <rect x="3" y="3" width="30" height="30" rx="7.2" fill="url(#clay)"/>
+    <path d="M10 17v3M14 13v11M18 9v18M22 13v8M26 17v2" fill="none" stroke="white" stroke-width="2.35" stroke-linecap="round"/>
+  </g>
+  <text x="230" y="210" fill="#262521" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="144" letter-spacing="-7">Cue</text>
+  <text x="98" y="294" fill="#554e46" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="36" letter-spacing="1">从会前准备到现场应答</text>
+  <g transform="translate(1136 200)">
+    <rect x="-147" y="-125" width="299" height="254" rx="19" transform="rotate(12)" fill="#efd6c5"/>
+    <rect x="-150" y="-127" width="300" height="254" rx="19" transform="rotate(5)" fill="#f8e9dd" stroke="#e9c9b5" stroke-width="2"/>
+    <g transform="rotate(-4)">
+      <rect x="-155" y="-130" width="310" height="260" rx="19" fill="#fffefa" stroke="#dfd7cb" stroke-width="2"/>
+      <path d="M-108-76h65M-108 78H19" stroke="#dcd7cc" stroke-width="10" stroke-linecap="round"/>
+      <path d="M-108-32H91M-108 5H52M-108 42H80" stroke="#544b43" stroke-width="10" stroke-linecap="round"/>
+      <path d="M-109 19H54" stroke="#d8744e" stroke-width="5" stroke-linecap="round"/>
+      <path d="M81 59v37M99 59v37" stroke="#ab4427" stroke-width="12" stroke-linecap="round" transform="skewX(-10)"/>
+    </g>
+  </g>
+  <path d="M637 199v2M658 194v12M679 186v28M700 169v62M721 181v38M742 194v12M763 181v38M784 147v106M805 114v172M826 155v90M847 179v42M868 193v14M889 180v40M910 163v74M931 188v24M952 198v4" fill="none" stroke="url(#voice)" stroke-width="11" stroke-linecap="round"/>
+</svg>

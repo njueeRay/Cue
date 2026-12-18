@@ -1,0 +1,261 @@
+* { box-sizing:border-box }
+[hidden],.symbols { display:none !important }
+:root {
+  color-scheme:light;
+  --paper:#faf9f5; --card:#fffefa; --ink:#292724; --muted:#69655f; --rule:#e4e0d8;
+  --line:#d6d1c8; --wash:#efede6; --accent:#a84628; --clay:#bf5636; --brand:#ce633e;
+  --soft:#f7e8df; --strong:#8d371f; --danger:#a03328; --good:#427053;
+  --pad:27px; --serif:Georgia,"Songti SC","STSong",serif;
+  --shadow:0 2px 4px #473b2b08,0 7px 20px #473b2b08;
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+}
+body { margin:0; height:100vh; display:flex; flex-direction:column; overflow:hidden; background:var(--paper); color:var(--ink); -webkit-user-select:none }
+p,h1,h2,ul { margin:0 }
+h1,h2 { font:700 26px/1.4 var(--serif); text-wrap:balance }
+h2 { font-size:21px }
+small,.help,#length,#checks,#scene,#timer,#provider,time { color:var(--muted); font-size:12px }
+i { display:inline-flex; flex:none; width:17px; height:17px }
+i svg { width:100%; height:100%; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; fill:none }
+button,select,input,textarea { min-width:0; margin:0; font:inherit; color:inherit; background:none; border:none; padding:0 }
+button,select,input[type=checkbox],label[for] { cursor:pointer }
+button,select { font-size:13px; font-weight:500; border-radius:9px; transition:color .14s,background-color .14s,box-shadow .14s }
+button,.controls label { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:7px 11px; white-space:nowrap }
+button:enabled:hover,select:enabled:hover { background-color:var(--wash); color:var(--ink) }
+button:enabled:active { transform:translateY(1px) }
+button:disabled,select:disabled { opacity:.57; cursor:default }
+:focus-visible { outline:2px solid var(--clay); outline-offset:2px }
+input,textarea { -webkit-user-select:text; width:100%; caret-color:var(--clay) }
+input::placeholder,textarea::placeholder { opacity:1; color:#767169 }
+select { appearance:none; max-width:100%; text-overflow:ellipsis; padding:6px 24px 6px 8px;
+  background-image:linear-gradient(45deg,transparent 40%,var(--muted) 42% 60%,transparent 62%),linear-gradient(135deg,transparent 40%,var(--muted) 42% 60%,transparent 62%);
+  background-repeat:no-repeat; background-size:5px 5px; background-position:calc(100% - 12px) 51%,calc(100% - 8px) 51% }
+input[type=checkbox] { appearance:none; flex:none; width:32px; height:19px; border-radius:16px; padding:2px; background:#aaa69c; transition:background-color .18s }
+input[type=checkbox]::before { content:""; display:block; width:15px; height:15px; border-radius:50%; background:white; box-shadow:0 1px 3px #0002; transition:transform .18s ease-out }
+input[type=checkbox]:checked { background:var(--clay) }
+input[type=checkbox]:checked::before { transform:translateX(13px) }
+.primary { color:#fff; background:var(--clay); font-weight:600; box-shadow:inset 0 0 0 1px #0000000b,0 1px 2px #00000010 }
+.primary:enabled:hover { color:white; background:var(--accent) }
+.ghost { background:var(--card); box-shadow:inset 0 0 0 1px var(--line) }
+.quiet,.icon { color:var(--muted) }
+.icon { padding:5px }
+.link { color:var(--accent); font-size:12px; padding:5px 6px; gap:4px }
+.link i { width:14px; height:14px }
+.stop { color:var(--danger); margin-left:auto }
+.stop:enabled:hover { color:var(--danger); background-color:var(--soft) }
+.stop em { width:9px; height:9px; background:currentColor; border-radius:2px }
+header,.brand,.heading,.segments,.padFoot,.line,#checks,#inference,#go,.attribution,.controls,#record,form,footer,.lane,.repair,#subject,.entry,.choice,#checkStep,.privacy { display:flex; align-items:center }
+header { flex:none; height:67px; padding:26px calc(var(--pad) - 9px) 6px var(--pad); gap:13px }
+.brand { gap:8px; font:700 24px/1.15 Georgia,serif; letter-spacing:-1px }
+.brand i,.attribution>i:first-child { width:24px; height:24px; color:var(--brand) }
+#scene:not(:empty) { border-left:1px solid var(--line); padding-left:13px }
+#timer,time { font-variant-numeric:tabular-nums; letter-spacing:.02em }
+#library,#compact { margin-left:auto }
+#alert,#diagnosis { flex:none; overflow:auto; max-height:105px; font-size:13px; background:var(--soft); color:var(--strong); padding:9px 12px; border-radius:10px }
+#alert { margin:0 var(--pad) 7px; max-height:70px }
+main { flex:1; display:flex; flex-direction:column; min-height:0; padding:0 var(--pad) 20px; overflow:auto }
+main>* { flex:none }
+#setup { padding-inline:calc(var(--pad) + 5px); padding-bottom:25px }
+#welcome { font-size:30px; margin:clamp(12px,4.3vh,52px) 0 22px; text-align:center; letter-spacing:.01em }
+.pad,form { background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow); transition:border-color .15s,box-shadow .15s }
+.pad { padding:15px 15px 12px; border-radius:19px }
+.pad:focus-within,form:focus-within { border-color:#b9a99e; box-shadow:0 0 0 2px #b35a3410,var(--shadow) }
+.pad input,textarea,form input { outline:none }
+#goal { padding-inline:3px; font-size:17px; height:29px; font-weight:550 }
+#goal::placeholder { color:#58534e; font-weight:500 }
+textarea { display:block; height:59px; resize:none; margin:5px 0 6px; padding-inline:3px; line-height:1.6 }
+.padFoot { gap:9px }
+#import { padding:5px 8px; margin-left:-4px; gap:5px }
+#length { font-variant-numeric:tabular-nums }
+.segments { margin-left:auto; gap:2px; border-radius:10px; padding:3px; background:var(--wash) }
+.segments button { padding:4px 12px; gap:6px; color:var(--muted); border-radius:7px }
+.segments i { width:15px; height:15px }
+.segments button[aria-pressed=true] { background:var(--card); color:var(--ink); box-shadow:0 1px 3px #382d1a1f,0 0 0 1px #48392709; font-weight:600 }
+.segments button[aria-pressed=true] i { color:var(--accent) }
+.small button { padding:3px 15px }
+.settings { margin:17px 2px 7px }
+.line { gap:10px; font-weight:500; min-height:49px }
+.line>label,.line>span { flex:none }
+.line>i { width:18px; height:18px; color:var(--muted) }
+.line select:first-of-type,.line input { margin-left:auto }
+.line+.line,#engineLine,#inference+.line { border-top:1px solid var(--rule) }
+.line select { max-width:53% }
+#language { background-color:var(--wash); padding-left:10px }
+#checks,#inference { gap:14px; padding:0 0 10px 28px; margin-top:-4px; font-size:12px; color:var(--muted) }
+#checks span:before { content:""; display:inline-block; margin:0 6px 2px 0; width:6px; height:6px; border-radius:50%; background:#a8a298 }
+#checks .good:before { background:var(--good) }
+#checks .bad:before { background:var(--danger) }
+#checks button,#engineHint { margin-left:auto }
+#inference select { padding-block:3px; background-color:var(--wash) }
+.privacy { align-items:flex-start; gap:8px; margin:0 2px 16px; color:var(--muted) }
+.privacy i { width:14px; height:14px; margin-top:2px }
+.help { line-height:1.65 }
+#go { margin-top:auto; justify-content:space-between }
+#sample { margin-left:-6px }
+#go .primary { padding:11px 19px; font-size:14px; gap:14px; border-radius:11px }
+#setup:has(#inference:not([hidden])) #welcome { margin-block:12px 17px }
+#setup:has(#inference:not([hidden])) textarea { height:48px }
+#setup:has(#inference:not([hidden])) .privacy { margin-bottom:10px }
+#setup:has(#inference:not([hidden])) .settings { margin-top:11px }
+
+/* 通话和试音共用同一组真实电平。 */
+#session { gap:12px; padding:5px var(--pad) 13px }
+#channels { display:flex; gap:20px; padding:8px 0 12px; border-bottom:1px solid var(--rule); flex-wrap:wrap }
+.lane { gap:7px; flex:1; min-width:175px; font-size:12px }
+.lane b { font-weight:550 }
+.lane i { color:var(--muted); width:16px; height:16px }
+.lane.running i { color:var(--good) }
+.lane.error i,.lane.error small { color:var(--danger) }
+.meter { display:flex; align-items:center; gap:2px; margin-left:auto }
+.meter span { width:3px; height:12px; border-radius:2px; background:var(--line) }
+.meter .lit { background:var(--clay) }
+.repair { gap:4px; font-size:12px }
+.repair+.repair { margin-top:8px }
+.repair span { flex:1 }
+.repair button { font-size:12px; padding:4px 6px; background:var(--card) }
+#testIntro { text-align:center; margin-block:auto 8px }
+#testIntro p { margin-top:9px; font-size:14px }
+#session:has(#testIntro:not([hidden])) #channels { display:grid; gap:0; padding:0; border:0; margin-inline:16px }
+#testIntro:not([hidden])+#channels .lane { display:grid; grid-template-columns:auto 1fr auto; font-size:15px; gap:12px; padding:18px 0 }
+#testIntro:not([hidden])+#channels .lane i { width:20px; height:20px }
+#testIntro:not([hidden])+#channels .meter { grid-column:1/-1; width:100%; gap:5px }
+#testIntro:not([hidden])+#channels .meter span { flex:1; height:8px }
+#testFooter { text-align:center; margin:20px auto auto }
+#testSummary { font:700 22px/1.6 var(--serif) }
+#testFooter .choice { justify-content:center }
+#answer { overflow:auto; max-height:44%; overflow-wrap:anywhere; -webkit-user-select:text; padding:4px 1px 2px }
+#subject { width:fit-content; max-width:95%; margin:0 0 14px auto; padding:9px 13px; gap:11px; border-radius:15px 15px 4px 15px; background:var(--wash); align-items:baseline }
+#role { font-size:12px; color:var(--muted); flex:none }
+#question { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden }
+.attribution { gap:8px; color:var(--muted); min-height:27px; font-size:13px }
+.attribution>i:first-child { width:20px; height:20px }
+.attribution b { font-weight:600; color:var(--accent) }
+#provider { margin-left:auto }
+#cancel { padding:3px 6px; font-size:12px; color:var(--danger) }
+#headline { margin:6px 0 0; font-size:22px; line-height:1.5; text-wrap:pretty; letter-spacing:.005em }
+.waiting #headline { font-size:19px; color:#514c47; font-weight:600 }
+.clause { display:inline-block; max-width:100% }
+.streaming #headline:after { content:""; display:inline-block; width:3px; height:.86em; margin-left:3px; background:var(--brand); animation:pulse 1s infinite }
+@keyframes pulse { 50% { opacity:.3 } }
+#points:not(:empty) { margin-top:9px; padding-left:19px; line-height:1.7 }
+#points li::marker { color:var(--clay) }
+#quote,#warning { margin-top:8px; font-size:12px; color:var(--muted) }
+#warning { color:var(--strong) }
+.controls { gap:9px }
+.controls button { padding:8px 16px; min-height:37px }
+.controls label { margin-left:auto; font-size:13px; gap:8px; padding-right:0 }
+kbd { font:500 12px -apple-system,sans-serif; opacity:.9; margin-left:4px }
+#tinyStop { display:none }
+#record { gap:8px; padding-top:13px; margin-top:5px; border-top:1px solid var(--rule); font-size:13px }
+#record b { font-weight:600 }
+#guide { margin-left:auto }
+#turns { flex:1 1 70px; overflow:auto; min-height:45px; margin:-4px 0 0 }
+.turn { display:grid; grid-template-columns:30px minmax(0,1fr) auto; gap:8px; align-items:baseline; padding:8px; width:100%; font:inherit; line-height:1.55; white-space:normal; overflow-wrap:anywhere; text-align:left; -webkit-user-select:text }
+.turn span:first-child { color:var(--muted); font-size:12px }
+.turn.mine span:first-child { color:var(--good) }
+.turn.active,.turn.active:enabled:hover { background:var(--soft) }
+.turn.active span:first-child { color:var(--accent); font-weight:600 }
+.turn:disabled { opacity:1 }
+.empty { color:var(--muted); font-size:13px; line-height:1.7; padding:5px 6px }
+form { padding:8px 9px; gap:12px; border-radius:16px }
+form select { flex:none; background-color:var(--wash) }
+form input { flex:1 }
+#send { flex:none; background:var(--clay); color:white; width:32px; height:32px; border-radius:10px }
+#send:enabled:hover { color:white; background:var(--accent) }
+#live { gap:5px; margin:-4px 0 0; font-size:12px }
+#liveEngine { max-width:53% }
+#engine:has(option:first-child:checked) { width:90px }
+#liveEngine:has(option:first-child:checked) { width:67px }
+#session:has(#ended:not([hidden])) #ended { margin-top:auto }
+#liveEngine:disabled { opacity:1; padding-right:2px; color:var(--muted); background:none }
+#liveEffort { background-color:var(--wash); font-size:12px }
+#ended { justify-content:flex-start; gap:10px }
+#ended #recap { order:1 }
+#ended #reset { order:0 }
+#ended:has(#retrySave:not([hidden])) { flex-wrap:wrap }
+#ended button,.choice button { padding:9px 16px }
+#session:has(#diagnosis:not([hidden])) #answer { max-height:31% }
+#session:has(#ended:not([hidden])) #answer { max-height:55% }
+dialog { width:86%; border:1px solid var(--rule); border-radius:20px; color:var(--ink); background:var(--card); box-shadow:0 16px 70px #231e1933; padding:25px }
+dialog::backdrop { background:#2c251f55 }
+dialog p,dialog ol { margin:13px 0; line-height:1.7; color:var(--muted) }
+dialog ol { padding-left:1.5em; color:var(--ink) }
+dialog .line select { background-color:var(--wash); max-width:68% }
+.choice { justify-content:flex-end; gap:9px; margin-top:21px }
+#checkStep { background:var(--soft); padding:11px 13px; border-radius:11px; gap:10px }
+#instruction { flex:1; font-weight:500 }
+.checking #session :is(#compose,#actions,#flush,#connect,#liveEngine,#liveEffort),.checking #compact,.checking #recap { display:none }
+.checking .turn { pointer-events:none }
+
+/* 记录列表与问答回看 */
+.heading { margin:19px 0; gap:14px }
+.heading button { margin-left:-9px }
+.heading h1 { font-size:22px }
+#entries .empty { text-align:center; margin:22vh auto 0; max-width:306px }
+#entries .empty i { width:30px; height:30px; color:var(--brand) }
+#entries .empty h2 { color:var(--ink); margin:11px 0 8px }
+.entry { border-bottom:1px solid var(--rule); padding:8px 0 }
+.view { flex:1; justify-content:flex-start; gap:14px; text-align:left }
+.view i { width:21px; height:21px; color:var(--accent) }
+.view b { font-size:15px; font-weight:550 }
+.view small { display:block; font-weight:400; margin-top:3px }
+.entry button:last-child { color:var(--danger); font-size:12px }
+.saved { -webkit-user-select:text; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.75; margin:9px 0 24px }
+.saved>p { width:fit-content; max-width:96%; margin:5px 0 13px; background:var(--wash); border-radius:4px 14px 14px; padding:9px 14px }
+.saved aside { padding:6px 2px 17px; border-bottom:1px solid var(--rule) }
+.saved aside i { vertical-align:middle; margin-right:8px; color:var(--brand) }
+.saved aside p { font:600 17px/1.75 var(--serif); margin-top:5px }
+@media(max-width:500px) {
+  :root { --pad:18px }
+  .line { gap:5px }
+  .line select { font-size:12px }
+  #checks { gap:10px; padding-left:23px }
+  .lane { gap:5px }
+  #channels { gap:11px }
+  .segments button { padding-inline:10px }
+  #record { gap:5px }
+}
+@media(max-height:625px) {
+  body #setup:has(#inference:not([hidden])) #welcome { margin-block:5px 7px }
+  body #setup:has(#inference:not([hidden])) .line { min-height:37px }
+  body #setup:has(#inference:not([hidden])) textarea { height:36px; font-size:13px }
+  body #setup:has(#inference:not([hidden])) #checks,body #setup:has(#inference:not([hidden])) #inference { padding-bottom:6px }
+  body #setup:has(#inference:not([hidden])) .privacy { margin-bottom:6px }
+}
+@media(max-height:685px) {
+  header { height:59px; padding-bottom:3px }
+  #setup,#session { padding-bottom:10px }
+  #setup #welcome { font-size:25px; margin:8px 0 13px }
+  #setup .settings { margin-top:10px }
+  .line { min-height:42px }
+  .pad { padding-block:10px }
+  textarea { height:44px; margin:3px 0 }
+  .privacy { margin-bottom:10px }
+  #session { gap:8px }
+  #diagnosis { max-height:75px }
+  #session #answer { max-height:38% }
+  #session:has(#diagnosis:not([hidden])) #answer { max-height:25% }
+  #headline { font-size:20px }
+  #subject { margin-bottom:8px }
+}
+body.tight { --pad:17px }
+.tight header { height:52px; padding-block:25px 2px }
+.tight .brand { font-size:19px }
+.tight .brand i { width:19px; height:19px }
+.tight #session { gap:6px; padding-block:0 10px }
+.tight #channels { padding:5px 0; gap:9px }
+.tight :is(#record,#turns,#live,kbd),.tight:not(.typing) #compose { display:none }
+.tight.typing form { padding:4px 6px; border-radius:12px; gap:7px }
+.tight.typing #send { width:26px; height:26px; border-radius:7px }
+.tight.typing form select { padding-block:3px }
+.tight.typing form input { font-size:13px }
+#retrySave { order:2 }
+#dropSave { margin-left:0 }
+.tight #session #answer,.tight #session:has(#diagnosis:not([hidden])) #answer { flex:1; min-height:56px; max-height:none; padding:0 }
+.tight #subject { padding:4px 9px; margin-bottom:3px; font-size:13px }
+.tight #question { -webkit-line-clamp:1 }
+.tight #headline { font-size:18px; margin-top:2px }
+.tight #points { font-size:13px; margin-top:4px }
+.tight .controls button { min-height:32px; padding:4px 11px }
+.tight #tinyStop { display:inline-flex; margin-left:1px }
+.tight #diagnosis { max-height:50px }
+@media(prefers-reduced-motion:reduce) { *,*:before,*:after { transition:none !important; animation:none !important } }

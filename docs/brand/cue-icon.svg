@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 36 36" role="img" aria-labelledby="title">
+  <title id="title">Cue</title>
+  <defs>
+    <linearGradient id="clay" x2="0" y2="1">
+      <stop stop-color="#de7a57"/>
+      <stop offset="1" stop-color="#b34d33"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="30" height="30" rx="7.2" fill="url(#clay)"/>
+  <path d="M10 17v3M14 13v11M18 9v18M22 13v8M26 17v2" fill="none" stroke="white" stroke-width="2.35" stroke-linecap="round"/>
+</svg>

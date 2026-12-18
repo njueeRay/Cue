@@ -1,0 +1,21 @@
+name: cue_client
+description: Cue 对话、现场与复盘的 Flutter 客户端
+publish_to: none
+version: 0.8.1+13
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  markdown: ^7.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

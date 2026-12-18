@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'">
+<title>Cue</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M2 19v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1m0-14a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12a24 24 0 0 0 18 0m-9 0v3"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-13v8m4-6v4"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6"/></symbol>
+  <symbol id="i-system" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8m-4-4v4M8 10v1m4-3v5m4-3v1"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm7 0v6h6M8 13h7m-7 4h5"/></symbol>
+  <symbol id="i-model" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-return" viewBox="0 0 24 24"><path d="M20 5v7a2 2 0 0 1-2 2H4m5-5-5 5 5 5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="11" y="11" width="8" height="6" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3c.7 6.5 2.5 8.3 9 9-6.5.7-8.3 2.5-9 9-.7-6.5-2.5-8.3-9-9 6.5-.7 8.3-2.5 9-9ZM19 2v6m-3-3h6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10h2"/></symbol>
+  <symbol id="i-switch" viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h4m4 0h10"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M4 5v14l12-7ZM20 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 4.8a1 1 0 0 1 1.5-.9l11 7.2a1 1 0 0 1 0 1.8l-11 7.2A1 1 0 0 1 8 19.2Z"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 28 28"><path stroke-width="3.4" d="M2.5 13v3m5.6-8.5V21M14 2.5v23M19.9 7v11m5.6-5v2"/></symbol>
+</svg>
+<header>
+  <div class="brand"><i data-i="mark"></i>Cue</div>
+  <span id="scene"></span><span id="timer" hidden>00:00</span>
+  <button id="library" class="quiet"><i data-i="clock"></i>本机记录</button>
+  <button id="compact" class="quiet" hidden><i data-i="window"></i><span id="sizeLabel">小窗</span></button>
+</header>
+<div id="alert" role="alert" hidden></div>
+<dialog id="beginCheck">
+  <h2>测试通话</h2>
+  <p>戴好耳机，关掉无关的播放。按下开始后，允许 Cue 使用麦克风和系统音频。</p>
+  <ol><li>播放视频约 8 秒，然后暂停。</li><li>对麦克风说「我来负责订单查询，周五可以验收。」</li><li>点「播放测试题」，听到提问后等候回答。</li></ol>
+  <p>只把识别成功的固定测试题交给 Codex。其他语音在本机转写。诊断保留计数、匹配率与耗时，不保存原声和原话。最长 100 秒。</p>
+  <div class="choice"><button id="leaveCheck">退出</button><button id="startCheck" class="primary" disabled>正在检查模型…</button></div>
+</dialog>
+<main id="setup">
+  <h1 id="welcome">今天想聊些什么？</h1>
+  <div class="pad">
+    <input id="goal" aria-label="本场目标" maxlength="200" placeholder="给这场会议定个目标">
+    <textarea id="notes" aria-label="本场资料" maxlength="4000" placeholder="补充背景、关键数字或待确认的分歧（选填）"></textarea>
+    <div class="padFoot">
+      <button id="import" class="quiet" title="导入 TXT 或 Markdown"><i data-i="plus"></i>添加资料</button>
+      <span id="length" hidden>0 / 4000</span>
+      <div class="segments" role="group" aria-label="对话场景">
+        <button id="meeting" aria-pressed="true"><i data-i="people"></i>会议</button>
+        <button id="interview" aria-pressed="false"><i data-i="bag"></i>面试</button>
+      </div>
+    </div>
+  </div>
+  <div class="settings">
+    <div class="line"><i data-i="audio"></i><label for="source">声音来源</label>
+      <select id="source"><option value="both">系统声音 + 麦克风</option><option value="system">仅系统声音</option><option value="mic">仅麦克风</option><option value="text">仅文字</option></select>
+      <select id="language" aria-label="转写语言"><option value="zh">中文</option><option value="en">英语</option></select>
+    </div>
+    <div id="checks"><span id="checkSystem"></span><span id="checkMic"></span><button id="inspect" class="link" disabled title="检查所选音源的音量，不转写，30 秒后自动停止">试音<i data-i="arrow"></i></button></div>
+    <div class="line" id="engineLine"><i data-i="model"></i><label for="engine">回答模型</label>
+      <select id="engine"><option value="">本地提示</option></select>
+      <button class="link" id="quick" hidden>用 Codex</button>
+      <button class="link" id="refresh">刷新</button>
+    </div>
+    <div id="inference" hidden><label for="effort">推理强度</label><select id="effort"></select><small id="engineHint"></small></div>
+    <div class="line"><i data-i="switch"></i><span>触发方式</span><div class="segments small" role="group" aria-label="触发方式"><button id="manual" aria-pressed="true">手动</button><button id="automatic" aria-pressed="false">自动</button></div></div>
+    <label class="line" for="keep"><i data-i="clock"></i>结束后保存文字记录<input id="keep" type="checkbox" role="switch"></label>
+  </div>
+  <div class="privacy"><i data-i="lock"></i><p class="help" id="consent"></p></div>
+  <div id="go"><button class="quiet" id="sample" disabled><i data-i="play"></i>体验示例</button><button class="primary" id="start" disabled><span id="goLabel">开始会议</span><i data-i="arrow"></i></button></div>
+</main>
+<main id="session" hidden>
+  <section id="testIntro" hidden>
+    <h1>检查声音</h1>
+    <p class="help" id="testHelp"></p>
+  </section>
+  <div id="channels"></div>
+  <section id="checkStep" hidden>
+    <div id="instruction" role="status"></div>
+    <button class="primary" id="nextStep">视频已暂停</button>
+  </section>
+  <div id="diagnosis" hidden></div>
+  <section id="testFooter" hidden>
+    <p id="testSummary" role="status"></p>
+    <small>仅显示音量，不转写、不保存。30 秒后自动停止。</small>
+    <div class="choice"><button class="ghost" id="tone" disabled><i data-i="play"></i>播放测试音</button><button class="primary" id="endTest">停止试音</button></div>
+  </section>
+  <article id="answer" aria-live="polite">
+    <div id="subject"><span id="role">对方</span><span id="question"></span></div>
+    <div class="attribution"><i data-i="mark"></i><b id="kind">下一句</b><span id="provider"></span><button id="cancel" hidden>停止生成</button><button id="copy" class="icon" title="复制回答" aria-label="复制回答" hidden><i data-i="copy"></i></button></div>
+    <h2 id="headline"></h2>
+    <ul id="points"></ul>
+    <p id="quote" hidden></p>
+    <p id="warning" hidden></p>
+  </article>
+  <div class="controls" id="actions">
+    <button class="primary" id="ask"><span id="askLabel">给我提示</span><kbd>⌘ ↵</kbd></button>
+    <button class="ghost" id="follow"><i data-i="return"></i>追问</button>
+    <label for="auto"><input type="checkbox" id="auto" role="switch">自动</label>
+    <button id="tinyStop" aria-label="结束本场" title="结束本场" class="stop"><em></em></button>
+  </div>
+  <div id="record"><b id="count">实时转写</b><small id="echo" hidden title="合并同时出现的相似外放内容，保留接话">已合并回声</small><button id="flush" class="link">立即断句</button><small id="guide">点选原话提问</small></div>
+  <div id="turns" role="log"></div>
+  <form id="compose">
+    <select id="speaker" aria-label="发言人"><option value="other">对方</option><option value="me">我</option></select>
+    <input id="sentence" maxlength="1000" placeholder="补充发言，⌘ ↵ 直接提问" aria-label="添加发言" autocomplete="off">
+    <button id="send" class="icon" title="发送" aria-label="发送"><i data-i="up"></i></button>
+  </form>
+  <footer id="live">
+    <select id="liveEngine" aria-label="本场模型"></select>
+    <select id="liveEffort" aria-label="本场推理强度"></select>
+    <button id="connect" class="link" hidden>用 Codex</button>
+    <dialog id="approve">
+      <h2>本场使用 Codex？</h2>
+      <p id="share"></p>
+      <div class="line"><label for="pickModel">回答模型</label><select id="pickModel"></select></div>
+      <div class="line"><label for="pickEffort">推理强度</label><select id="pickEffort"></select></div>
+      <div class="choice"><button id="stay" class="quiet">取消</button><button id="agree" class="primary">确认使用</button></div>
+    </dialog>
+    <button class="stop" id="stop"><em></em>结束</button>
+  </footer>
+  <footer id="ended" hidden>
+    <button class="link" id="retrySave" hidden>重试保存</button>
+    <button class="ghost" id="recap">生成复盘</button>
+    <button class="primary" id="reset">返回首页</button>
+  </footer>
+</main>
+<dialog id="discard">
+  <h2>这次记录还没有保存</h2>
+  <p>返回首页会清空本次转写和问答。你可以先重试保存。</p>
+  <div class="choice"><button id="dropSave" class="stop">放弃并返回</button><button id="stayHere" class="primary">保留本场</button></div>
+</dialog>
+<main id="archive" hidden>
+  <div class="heading"><button id="back" class="quiet"><i data-i="back"></i>返回</button><h1 id="archiveTitle">本机记录</h1></div>
+  <div id="entries"></div>
+</main>
+</body></html>

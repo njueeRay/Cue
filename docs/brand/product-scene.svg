@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="592" viewBox="0 0 900 370" role="img" aria-labelledby="title desc">
+  <title id="title">Cue 现场回答区 · 合成会议示例</title>
+  <desc id="desc">上线评审中，有人问如何判断能否全量发布。Cue 给出仅自己可见的建议，可继续追问、缩短或翻译。</desc>
+  <rect width="900" height="370" rx="18" fill="#f5f1e9"/>
+  <rect x="49" y="50" width="802" height="282" rx="16" fill="#482807" opacity=".05"/>
+  <rect x="48" y="42" width="804" height="282" rx="16" fill="#fffefa" stroke="#dcd7cc"/>
+  <g font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="14" fill="#262521">
+    <path d="M48 104H852M85 131H815" stroke="#e9e7e1"/>
+    <g fill="none" stroke="#ab4427" stroke-width="1.8" stroke-linecap="round">
+      <path d="M72 71.5v3M77 67.3v11.4M82 63v20M87 68.2v9.6M92 71v4"/>
+      <path d="M86 157v2M89.5 154v8M93 151v14M96.5 154.7v6.6M100 156.8v2.4"/>
+    </g>
+    <g font-family="Georgia,'Times New Roman',serif" font-weight="bold" letter-spacing="-1">
+      <text x="100" y="82" font-size="28">Cue</text>
+      <text x="108" y="165" font-size="21">Cue</text>
+    </g>
+    <path stroke="#dcd7cc" d="M168 64v18"/>
+    <text x="183" y="78" fill="#67645d" font-size="13">上线评审</text>
+    <circle cx="601" cy="73" r="3.5" fill="#2b705b"/>
+    <text x="612" y="78" fill="#2b705b">正在听</text>
+    <path d="M687 67v12M693 67v12" stroke="#67645d" stroke-width="3"/>
+    <text x="704" y="78" fill="#67645d">暂停</text>
+    <text x="758" y="78">停听</text>
+    <path d="M812 73h.1M818 73h.1M824 73h.1" stroke="#67645d" stroke-linecap="round" stroke-width="3.3"/>
+    <g fill="#67645d">
+      <g stroke="#67645d" stroke-width="1.4" fill="none">
+        <rect x="155" y="157" width="9" height="7.5" rx="1.4"/>
+        <path d="M157 157v-2a2.5 2.5 0 0 1 5 0v2M159.5 160v2"/>
+      </g>
+      <text x="170" y="163" font-size="12">仅自己</text>
+      <text x="224" y="163" font-size="13">建议 · 我们怎么判断能不能全量发布？</text>
+    </g>
+    <g font-size="18">
+      <text x="85" y="204">我建议先给 5% 的用户开放，观察一天。重点看支付成功率和崩溃率。</text>
+      <text x="85" y="234">两项都和旧版持平，再逐步放量。如果支付成功率下降，就先回滚。</text>
+    </g>
+    <g stroke="#67645d" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="96" y="266" width="10" height="12" rx="1.5"/>
+      <path d="M101 263h-8v11M144 271h-9l5-5M135 271l5 5M144 271q6 0 6 6M355 273a6.5 6.5 0 1 1-1-6l1-4M355 267h-5"/>
+    </g>
+    <g fill="#67645d" font-size="13">
+      <text x="158" y="276">追问</text>
+      <text x="211" y="276">说短点</text>
+      <text x="277" y="276">翻译</text>
+    </g>
+  </g>
+</svg>

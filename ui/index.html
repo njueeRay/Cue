@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Cue</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="limits.js"></script>
+<script defer src="markdown.js"></script>
+<script defer src="materials.js"></script>
+<script defer src="sound.js"></script>
+<script defer src="live.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true">
+ <symbol id="i-mark" viewBox="0 0 24 24"><path d="M2 10v4M7 5v14M12 2v20M17 8v8M22 11v2"/></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 12h.1M12 12h.1M20 12h.1" stroke-width="3.5"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+ <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></symbol>
+ <symbol id="i-file" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 13h8M8 17h5"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+ <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="8"/><path d="M16 16l6 6"/></symbol>
+</svg>
+<div id="app">
+ <header id="top">
+  <div id="title"></div>
+  <button id="start" disabled><i data-icon="mark"></i><span>开始听</span></button>
+  <button id="more" class="square muted" aria-label="更多" aria-expanded="false"><i data-icon="more"></i></button>
+ </header>
+ <header id="liveHeader" hidden>
+  <button id="meterToggle" aria-expanded="false"><i data-icon="mark"></i><span id="stage"></span><i data-icon="down"></i></button>
+  <button id="pause" class="muted"><i data-icon="pause"></i><span>暂停</span></button>
+  <button id="stop" title="停听并回到对话">停听</button>
+ </header>
+ <div class="notice" id="notice" hidden role="alert"><span id="noticeText"></span><button class="square" id="dismiss" aria-label="关闭提示"><i data-icon="x"></i></button></div>
+ <div class="notice" id="saveAlert" hidden role="alert">转写未保存，仍在内存中。<button id="retrySave">重试保存</button></div>
+ <main id="main">
+  <div class="wrap" id="empty">
+   <div class="brand"><i data-icon="mark"></i>Cue</div>
+   <h1>今天想做什么？</h1>
+   <div id="landing"></div>
+  </div>
+  <div class="wrap" id="messages" hidden></div>
+  <div id="live" class="wrap" hidden>
+   <div id="soundDock"></div>
+   <button id="conflict" hidden>快捷键不可用，点此改键</button>
+   <p id="question"></p>
+   <div id="response" aria-live="polite">
+    <p id="headline"></p>
+    <div id="progress" role="status"></div>
+    <p id="warning" class="alert"></p>
+   </div>
+   <details id="detailAnswer" hidden><summary>查看依据与细节</summary>
+    <div id="points"></div><button id="citation"></button>
+   </details>
+   <div class="row" id="cueActions">
+    <button id="cancel" hidden>停止生成</button><button id="retryCue" hidden>重试</button>
+    <button id="unpin" hidden>有新问题</button><button id="supplement" hidden>补录一句</button>
+    <button id="selected" hidden>回答这句</button>
+   </div>
+   <button id="backChat" hidden>回到完整对话</button>
+  </div>
+ </main>
+ <footer class="wrap" id="controls" hidden>
+  <button id="liveMore" class="square muted" aria-label="更多现场操作" aria-expanded="false"><i data-icon="more"></i></button>
+  <button id="shorten" class="muted" hidden>说短点</button>
+  <button id="ask" class="primary">回答最新问题<kbd id="keys"></kbd></button>
+ </footer>
+ <div class="wrap" id="bottom" hidden></div>
+ <form id="composer">
+  <div id="badges"></div>
+  <textarea rows="1" id="input" aria-label="和 Cue 对话" placeholder="说说你的目标，或把资料拖到这里"></textarea>
+  <div class="row">
+   <button type="button" id="plus" class="square muted" aria-expanded="false" aria-label="添加文件或选择技能"><i data-icon="plus"></i></button>
+   <select id="liveSource" aria-label="输入方式" hidden><option value="chat">私聊 · 不进转写</option><option value="other">补录对方</option><option value="me">补录我方</option></select>
+   <button type="button" id="returnLive" hidden>回到现场</button>
+   <button type="button" id="jumpBottom" class="muted" title="回到底部" aria-label="回到底部" hidden><i data-icon="down"></i><span>回到底部</span></button>
+   <button id="send" class="square primary" aria-label="发送" disabled><i data-icon="up"></i></button>
+  </div>
+  <small id="disclosure" hidden></small>
+ </form>
+</div>
+<nav id="menu" class="menu" hidden aria-label="更多">
+ <button id="new">新建对话</button><button id="context">本场资料</button><button id="review">全场原话</button>
+ <button id="history">本机记录</button><hr><button id="settings">模型与设置</button><button id="setup">声音与快捷键</button>
+</nav>
+<nav id="addMenu" class="menu" hidden aria-label="添加">
+ <button id="add">选择文件…</button><button id="skills">选择技能…</button><button id="manage">本场资料</button>
+</nav>
+<nav id="liveMenu" class="menu" hidden aria-label="现场操作">
+ <button id="record">查看原话</button><button id="fix">修正原话</button><button id="asides">私聊与完整对话</button><button id="manualTurn">补录一句</button>
+ <button id="follow">追问</button><button id="translate">翻译成英文</button><button id="copy">复制回答</button>
+ <hr><button id="pin">取消置顶</button><button id="min">退出浮窗</button><button id="liveSettings">模型与快捷键</button>
+</nav>
+<dialog id="dialog" aria-labelledby="heading">
+ <div class="head"><h2 id="heading"></h2><button id="close" class="square muted" aria-label="关闭"><i data-icon="x"></i></button></div>
+ <div id="dialogNotice" role="alert" hidden></div>
+ <div id="content">
+  <section id="preferences" hidden>
+   <div class="field"><label for="model">模型</label><select id="model"></select></div>
+   <div class="field"><label for="effort">推理强度</label><select id="effort"></select></div>
+   <div class="field"><small id="auth"></small><button id="refresh">刷新模型</button></div>
+   <div id="settingsKeys"></div>
+   <div id="audioSettings">
+    <div class="field"><label for="language">转写语言</label><select id="language"><option value="zh">中文</option><option value="en">英语</option></select></div>
+    <label class="field">停听后在本机保存转写<input type="checkbox" id="keep"></label>
+    <small>含补录，不保存录音、资料或问答。只在开听前可改。</small>
+   </div>
+  </section>
+  <section id="setupPanel" hidden>
+   <div class="field"><label for="remote">对方声音</label><select id="remote"><option value="tencent">腾讯会议</option><option value="system">系统声音（含其他应用）</option><option value="off">关闭</option></select></div>
+   <div class="field"><label for="mic">我的声音</label><select id="mic"><option value="mic">默认麦克风</option><option value="off">关闭</option></select></div>
+   <div id="setupKeys"></div>
+   <p id="soundHint"></p><button id="checkMeeting" hidden>刷新状态</button><button id="grant" hidden>打开麦克风设置</button>
+   <p id="privacy">声音在本机转写。主动提问时，相关文字会发给 Codex，计入用量。<span id="retention"></span></p>
+   <div class="actions"><button id="inspect">试音</button><button id="confirmStart" class="primary">开始听</button></div>
+  </section>
+  <section id="testPanel" hidden>
+   <p>请说话或播放声音。试音只看电平，最长 30 秒。</p>
+   <div id="testDock"></div><small id="testSummary"></small>
+   <div class="actions"><button id="tone">播放测试音</button><button class="primary" id="endTest">停止试音</button></div>
+  </section>
+  <section id="skillPanel" hidden>
+   <input id="skillSearch" type="search" placeholder="搜索技能" aria-label="搜索技能"><div id="skillList"></div>
+  </section>
+  <section id="materials" hidden><div id="documents"></div>
+   <small>支持 TXT、MD、PDF、DOCX、PPTX。<span id="importSummary"></span>私密资料不发给模型，限准备的资料不用于现场。</small>
+   <div class="actions"><button id="pick">选择文件…</button><button id="doneFiles">完成</button></div>
+  </section>
+  <section id="detail" hidden></section><section id="archive" hidden></section>
+  <section id="fixPanel" hidden>
+   <textarea id="fixText" maxlength="6000" aria-label="修正当前原话"></textarea>
+   <small>保留原始转写。修正后撤下旧回答，按需重新提问。</small>
+   <div class="actions"><button id="skipFix">取消</button><button id="saveFix" class="primary">保存修正</button></div>
+  </section>
+  <section id="fresh" hidden>
+   <p id="resetHint"></p><div class="actions"><button id="stayHere">保留当前对话</button><button id="reset" class="primary">清空并新建</button></div>
+  </section>
+ </div>
+</dialog>
+<div id="hotkeyField" class="field" hidden><label for="shortcut">回答最新问题</label><select id="shortcut"><option value="ctrlOptionSpace">⌃⌥空格</option><option value="ctrlOptionReturn">⌃⌥回车</option><option value="off">关闭快捷键</option></select></div>
+<div id="sound" hidden><div id="channels"></div><div id="diagnosis"></div></div>
+<div id="dropHint" hidden>松开以添加到草稿</div>
+</body>
+</html>
