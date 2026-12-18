@@ -810,6 +810,7 @@ Future<void> inviteMember({required bool practice}) async {
   await Future<void>.delayed(const Duration(milliseconds: 500));
   await tapKey('add');
   await tapKey('room-invite');
+  await tapKey('room-options');
   await fillField('room-name', practice ? '面试官' : '技术评审');
   await fillField('room-role',
       practice ? '模拟端侧部署面试，每次只问一句，复盘给两条具体建议。' : '从发布负责人的角度评估上线风险，简洁回答。');
@@ -848,6 +849,7 @@ Future<void> rooms() async {
   }
   await fillField('composer', '仅我可见的底线');
   await tapKey('room-address');
+  await tapKey('room-more');
   await tapKey('room-target-1');
   await tapKey('room-target-2');
   await shot('02-recipients');
@@ -868,7 +870,6 @@ Future<void> rooms() async {
   check(draft.text == '仅我可见的底线', 'private draft returns');
   await tapKey('room-address');
   await tapKey('room-reply-3');
-  await tapKey('room-apply');
   await fillField('composer', '翻译成英文，只给译文。我们会在周五先向 5% 的用户开放新版本。');
   await tapKey('send');
   final last = await memberResult(2);

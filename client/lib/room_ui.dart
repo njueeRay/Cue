@@ -1,11 +1,11 @@
 part of 'desk.dart';
 
 // Main 集成测试入口（主窗、小窗共用）
-// add → room-invite → room-name / room-role / room-topic / room-history /
+// add → room-invite → room-role / room-name → room-join 或 room-options → room-topic / room-history /
 // room-doc-ID / room-mic / room-system / room-practice → room-preview → room-join
-// room-address → room-target-ID / room-reply-ID / room-record → room-apply
+// room-address → room-reply-ID 或 room-more → room-target-ID / room-reply-ID / room-record → room-apply
 // room-private / room-detail-ID → room-pause-ID / room-resume-ID / room-leave-ID
-// room-reinvite-INDEX → 重新预览；room-cancel-SERIAL / room-retry-SERIAL
+// room-reinvite-INDEX → 重新邀请；room-cancel-SERIAL / room-retry-SERIAL
 // room-read-SERIAL / room-stop-reading；原 composer / send / options 不变。
 // practice-begin → practice-answer → composer → practice-submit
 // practice-mic → practice-turn-SEGMENT-ID → practice-insert
@@ -137,18 +137,17 @@ Widget _check(
 extension _RoomPanels on _Desk {
   Packet? get host => _host(s);
 
-  List<Widget> _scope(Packet m) {
+  List<Widget> _scope(Packet m, {bool expanded = true}) {
     final practice = m['practice'] == true;
     final channels = m.strings('channels');
     final docs = m.strings('docs');
     return [
       Text(m.str('role'), style: label),
       const SizedBox(height: 6),
-      Text(practice ? '练习主持 · 手动开始，提交或跳过才追问。' : '只在点名时回答。仅记录时不调用模型。',
-          style: note),
-      const Divider(height: 24, color: line),
-      const Text('可见范围', style: label),
-      Text(practice ? '已提交的回答' : '明确发给它的消息'),
+      if (expanded)
+        Text(practice ? '练习主持 · 手动开始，提交或跳过才追问。' : '只在点名时回答。仅记录时不调用模型。',
+            style: note),
+      Text(practice ? '可见 · 已提交的回答' : '可见 · 发给它的消息', style: note),
       if (m.str('topic').isNotEmpty) Text('主题 · ${m.str('topic')}'),
       if (m.str('history').isNotEmpty) Text('摘录 · ${m.str('history')}'),
       for (final id in docs)
@@ -156,12 +155,14 @@ extension _RoomPanels on _Desk {
             '资料 · ${s.files.confirmed.where((d) => d.id == id).firstOrNull?.label ?? '已撤回'}'),
       if (channels.isNotEmpty) ...[
         Text('后续转写 · ${channels.map((c) => _sources[c]).join('、')}'),
-        const Text(_sourceNotice, style: note),
+        if (expanded) const Text(_sourceNotice, style: note),
         if (s.practiceOpen)
           Text('练习期间暂停共享。', style: note.copyWith(color: rust)),
       ],
       const SizedBox(height: 8),
-      const Text('私聊、求助和草稿不共享。成员使用独立线程，沿用 Codex 账号级指令，计入用量。', style: note),
+      if (expanded) const Text('暂停或请离会停止当次输出和朗读。已发送的内容无法收回。', style: note),
+      if (expanded)
+        const Text('私聊、求助和草稿不共享。成员使用独立线程，沿用 Codex 账号级指令，计入用量。', style: note),
       if (practice && m['phase'] != 'ended')
         Text(_practiceNotice, style: note.copyWith(color: rust)),
       const SizedBox(height: 12),
@@ -170,7 +171,7 @@ extension _RoomPanels on _Desk {
 
   void invite() {
     var name = '', role = '', topic = '', history = '';
-    var practice = false;
+    var practice = false, options = false;
     var version = 0;
     final channels = <String>{}, docs = <String>{};
     int? docsRevision;
@@ -197,6 +198,13 @@ extension _RoomPanels on _Desk {
         if (s.publication != null || s.invalidContext || s.files.hasDraft)
           '请先确认本场资料。',
       ];
+      Future<void> join(Packet data) async {
+        if (!canJoin ||
+            s.roomPending('join') ||
+            data['revision'] != s.files.revision) return;
+        if (await s.room('join', data) && mounted) close();
+      }
+
       if (request != null) {
         return [
           Text(request.str('name'), style: label.copyWith(fontSize: 18)),
@@ -212,17 +220,9 @@ extension _RoomPanels on _Desk {
                           preview = null;
                         }),
                 key: const Key('room-edit')),
-            Tap(
-                pending ? '正在加入…' : '确认加入',
-                !canJoin
-                    ? null
-                    : () async {
-                        if (s.roomPending('join') ||
-                            request['revision'] != s.files.revision) return;
-                        if (await s.room('join', request) && mounted) close();
-                      },
-                key: const Key('room-join'),
-                filled: true),
+            Tap(pending ? '正在加入…' : '确认加入',
+                canJoin ? () => join(request) : null,
+                key: const Key('room-join'), filled: true),
           ]),
         ];
       }
@@ -237,6 +237,7 @@ extension _RoomPanels on _Desk {
                 value,
                 (node, editor) => TextField(
                       key: Key('room-$id'),
+                      readOnly: pending,
                       focusNode: node,
                       controller: editor,
                       minLines: 1,
@@ -252,6 +253,11 @@ extension _RoomPanels on _Desk {
           role.trim().runes.length > 2000 ||
           topic.trim().runes.length > 2000 ||
           history.trim().runes.length > 12000;
+      final expanded = practice ||
+          topic.trim().isNotEmpty ||
+          history.trim().isNotEmpty ||
+          docs.isNotEmpty ||
+          channels.isNotEmpty;
       return [
         if (s.formerMembers.isNotEmpty) ...[
           const Text('再次邀请 · 重新选择权限', style: note),
@@ -259,98 +265,118 @@ extension _RoomPanels on _Desk {
             for (final (i, m) in s.formerMembers.indexed)
               Tap(
                   m.str('name'),
-                  () => refresh(() {
-                        version++;
-                        name = m.str('name');
-                        role = m.str('role');
-                        practice = m['practice'] == true;
-                        topic = history = '';
-                        docs.clear();
-                        channels.clear();
-                      }),
+                  pending
+                      ? null
+                      : () => refresh(() {
+                            version++;
+                            name = m.str('name');
+                            role = m.str('role');
+                            practice = m['practice'] == true;
+                            options = practice;
+                            topic = history = '';
+                            docs.clear();
+                            channels.clear();
+                          }),
                   key: Key('room-reinvite-$i'),
                   hint: m.str('role'),
                   icon: Icons.person_add_alt_1_outlined,
                   small: true),
           ]),
         ],
-        const Text('角色', style: label),
-        const SizedBox(height: 6),
-        edit('name', '名称（最多 40 字）', name, (v) => name = v),
-        edit('role', '希望它负责什么？（最多 2000 字）', role, (v) => role = v, lines: 5),
-        _check(
-            'room-practice',
-            '轮流练习',
-            practice,
-            (v) => refresh(() {
-                  practice = v;
-                  if (v) channels.clear();
-                }),
-            subtitle: '由它提问，你决定何时交卷。'),
-        const Divider(height: 20, color: line),
-        const Text('额外共享 · 可选', style: label),
-        const SizedBox(height: 6),
-        edit('topic', '主题（最多 2000 字）', topic, (v) => topic = v, lines: 3),
-        edit('history', '粘贴允许分享的历史摘录（最多 12000 字）', history, (v) => history = v,
-            lines: 4),
-        for (final d in available)
+        edit('role', '职责（必填）例如，检查工期风险', role, (v) => role = v, lines: 5),
+        edit('name', '名字（选填，默认「成员」）', name, (v) => name = v),
+        if (!options)
+          Tap('共享与练习', pending ? null : () => refresh(() => options = true),
+              key: const Key('room-options'),
+              small: true,
+              icon: Icons.expand_more)
+        else ...[
           _check(
-              'room-doc-${d.id}',
-              d.label,
-              docs.contains(d.id),
-              stale
-                  ? null
-                  : (v) => refresh(() {
-                        if (docs.isEmpty) docsRevision = s.files.revision;
-                        if (v) {
-                          docs.add(d.id);
-                        } else {
-                          docs.remove(d.id);
-                        }
-                      }),
-              subtitle: '本场资料 · ${uses[d.kind] ?? d.kind}'),
-        if (!practice) ...[
-          for (final c in _sources.entries)
+              'room-practice',
+              '轮流练习',
+              practice,
+              (v) => refresh(() {
+                    practice = v;
+                    if (v) channels.clear();
+                  }),
+              subtitle: '由它提问，你决定何时交卷。'),
+          const Divider(height: 20, color: line),
+          const Text('额外共享 · 可选', style: label),
+          const SizedBox(height: 6),
+          edit('topic', '主题（最多 2000 字）', topic, (v) => topic = v, lines: 3),
+          edit(
+              'history', '粘贴允许分享的历史摘录（最多 12000 字）', history, (v) => history = v,
+              lines: 4),
+          for (final d in available)
             _check(
-                'room-${c.key}',
-                '加入后的${c.value}转写',
-                channels.contains(c.key),
-                (v) => refresh(
-                    () => v ? channels.add(c.key) : channels.remove(c.key))),
-          const Text(_sourceNotice, style: note),
-        ] else
-          Text(_practiceNotice, style: note.copyWith(color: rust)),
+                'room-doc-${d.id}',
+                d.label,
+                docs.contains(d.id),
+                stale
+                    ? null
+                    : (v) => refresh(() {
+                          if (docs.isEmpty) docsRevision = s.files.revision;
+                          if (v) {
+                            docs.add(d.id);
+                          } else {
+                            docs.remove(d.id);
+                          }
+                        }),
+                subtitle: '本场资料 · ${uses[d.kind] ?? d.kind}'),
+          if (!practice) ...[
+            for (final c in _sources.entries)
+              _check(
+                  'room-${c.key}',
+                  '加入后的${c.value}转写',
+                  channels.contains(c.key),
+                  (v) => refresh(
+                      () => v ? channels.add(c.key) : channels.remove(c.key))),
+            const Text(_sourceNotice, style: note),
+          ] else
+            Text(_practiceNotice, style: note.copyWith(color: rust)),
+        ],
+        if (!expanded) const Text('只看发给它的消息，不共享历史、资料或转写。', style: note),
         for (final w in warnings) Text(w, style: note.copyWith(color: rust)),
         if (stale)
           Tap('清空资料选择', () => refresh(docs.clear),
               key: const Key('room-clear-docs')),
-        if (tooLong) Text('内容超过上限，请精简后预览。', style: note.copyWith(color: rust)),
+        if (tooLong)
+          Text('名字最多 40 字，职责和主题各 2000 字，摘录 12000 字。',
+              style: note.copyWith(color: rust)),
         const SizedBox(height: 10),
         Tap(
-            '预览邀请',
-            name.trim().isEmpty ||
+            pending
+                ? '正在加入…'
+                : expanded
+                    ? '预览邀请'
+                    : '加入',
+            !canJoin ||
                     role.trim().isEmpty ||
                     tooLong ||
                     name.contains(RegExp(r'[\r\n]')) ||
-                    stale ||
-                    pending
+                    stale
                 ? null
                 : () {
                     if (_dialogInputs.values.any((e) =>
                         e.value.isComposingRangeValid &&
                         !e.value.composing.isCollapsed)) return;
-                    refresh(() => preview = {
-                          'name': name.trim(),
-                          'role': role.trim(),
-                          'practice': practice,
-                          'topic': topic.trim(),
-                          'history': history.trim(),
-                          'channels': channels.toList(),
-                          'docs': docs.toList(),
-                          'revision': s.files.revision,
-                        });
+                    final Packet data = {
+                      'name': name.trim().isEmpty ? '成员' : name.trim(),
+                      'role': role.trim(),
+                      'practice': practice,
+                      'topic': topic.trim(),
+                      'history': history.trim(),
+                      'channels': channels.toList(),
+                      'docs': docs.toList(),
+                      'revision': s.files.revision,
+                    };
+                    if (expanded) {
+                      refresh(() => preview = data);
+                    } else {
+                      join(data);
+                    }
                   },
-            key: const Key('room-preview'),
+            key: Key(expanded ? 'room-preview' : 'room-join'),
             filled: true),
       ];
     }, width: 450);
@@ -378,7 +404,7 @@ extension _Audience on _Desk {
   }
 
   Object _destination(List<int> ids, int reply, _Question? draft) =>
-      draft ?? ((ids.toList()..sort()).join(','), reply);
+      draft ?? _AudienceKey(ids, reply);
 
   // 只在用户明确换接收者或切题时换编辑上下文，防止撤销/听写把私聊带给成员。
   void _switch(List<int> ids, int reply, {_Question? draft, _Question? help}) {
@@ -400,34 +426,52 @@ extension _Audience on _Desk {
   }
 
   void recipients() {
-    final selected = s.targets.toSet();
-    var reply = s.replyTo;
+    var more = false;
+    final selected = <int>{};
+    var reply = 0;
     sheet('recipients', '发给谁', (refresh, close) {
       final canSwitch =
           !s.awaitingAcceptance && !composing && s.transition != 'reset';
-      bool available(int id) =>
-          s.member(id) != null &&
-          s.member(id)!['paused'] != true &&
-          s.member(id)!['practice'] != true &&
-          !s.roomPending('leave', id) &&
-          !s.roomPending('pause', id);
+      final available = s.canAddressMember;
+      final candidates = s.members.any((m) => available(m.number('id')));
+      final stale = selected.any((id) => !available(id));
+      final multi = more && !stale;
       final valid = selected.isNotEmpty &&
           selected.every(available) &&
           (reply == 0 || selected.contains(reply));
       return [
-        Tap(
-            '仅自己 · 私聊 Cue',
-            !canSwitch
-                ? null
-                : () {
-                    _switch([], 0);
-                    close();
-                  },
-            key: const Key('room-private'),
-            icon: Icons.lock_outline,
-            color: ink),
-        const Divider(height: 20, color: line),
-        const Text('勾选接收者，指定一人回答或仅记录。草稿分开保留。', style: note),
+        Wrap(alignment: WrapAlignment.spaceBetween, children: [
+          Tap(
+              '私聊 Cue',
+              !canSwitch
+                  ? null
+                  : () {
+                      _switch([], 0);
+                      close();
+                    },
+              key: const Key('room-private'),
+              icon: Icons.lock_outline,
+              color: ink),
+          if (candidates)
+            Tap(
+                multi ? '返回单选' : '更多',
+                () => refresh(() {
+                      more = !multi;
+                      selected.clear();
+                      reply = 0;
+                      if (more &&
+                          s.addressValid &&
+                          s.targets.every(available)) {
+                        selected.addAll(s.targets);
+                        reply = s.replyTo;
+                      }
+                    }),
+                key: const Key('room-more'),
+                small: true,
+                hint: multi ? '返回单选' : '多人讨论或仅记录'),
+        ]),
+        if (multi) const Text('多人回答只用本条消息，不带资料、转写或历史。', style: note),
+        if (stale) const Text('成员已变更，请重新选择。', style: note),
         for (final m in s.members)
           Builder(builder: (_) {
             final id = m.number('id');
@@ -444,8 +488,10 @@ extension _Audience on _Desk {
                         : sources.isNotEmpty
                             ? '${s.practiceOpen ? '暂停共享' : '点名可见'} · $sources'
                             : m.str('role');
+            final current =
+                s.addressValid && s.targets.length == 1 && s.replyTo == id;
             return Row(children: [
-              if (!practice)
+              if (multi && !practice)
                 Checkbox(
                     key: Key('room-target-$id'),
                     value: selected.contains(id),
@@ -461,16 +507,32 @@ extension _Audience on _Desk {
                               }
                             })),
               Expanded(
-                  child: Column(
+                  child: InkWell(
+                key: Key(multi ? 'room-row-$id' : 'room-reply-$id'),
+                onTap: !available(id) || multi || !canSwitch
+                    ? null
+                    : () {
+                        if (!available(id)) return;
+                        _switch([id], id);
+                        close();
+                      },
+                child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    Text(s.memberLabel(id), style: label),
-                    Text(status,
-                        style: note,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                  ])),
-              if (available(id))
+                        Text(s.memberLabel(id),
+                            style: label.copyWith(
+                                color: !multi && current ? green : ink)),
+                        Text(status,
+                            style: note,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                      ],
+                    )),
+              )),
+              if (multi && available(id))
                 Tap(
                     reply == id ? '已点名' : '点名',
                     () => refresh(() {
@@ -486,16 +548,7 @@ extension _Audience on _Desk {
                   icon: Icons.more_horiz),
             ]);
           }),
-        if (selected.any((id) => !available(id)))
-          Tap(
-              '移除失效接收者',
-              () => refresh(() {
-                    selected.removeWhere((id) => !available(id));
-                    if (!selected.contains(reply)) reply = 0;
-                  }),
-              key: const Key('room-remove-invalid'),
-              color: rust),
-        if (s.members.any((m) => m['practice'] != true)) ...[
+        if (multi) ...[
           _check(
               'room-record',
               '仅记录 · 不请求回答',
@@ -524,6 +577,39 @@ extension _Audience on _Desk {
     }, width: 430);
   }
 
+  Widget audienceBar() {
+    if (writingAnswer || _room.help != null) return addressButton();
+    return LayoutBuilder(builder: (_, space) {
+      // 优先给当前去向留出可读宽度，额外目标始终可从同一个入口找到。
+      final unit = MediaQuery.textScalerOf(context).scale(12);
+      final slots = ((space.maxWidth - 12 * unit) / (9 * unit)).floor();
+      final contacts = s.members.map((m) => m.number('id')).where((id) =>
+          s.canAddressMember(id) &&
+          !(s.addressValid && s.targets.length == 1 && s.replyTo == id));
+      final routes = [if (addressed) 0, ...contacts];
+      if (routes.isEmpty || slots < 1) return addressButton();
+      final enabled =
+          !composing && !s.awaitingAcceptance && s.transition != 'reset';
+      return Row(children: [
+        Flexible(flex: 2, child: addressButton()),
+        for (final id in routes.take(slots))
+          Flexible(
+              child: Tap(
+                  id == 0 ? '私聊 Cue' : s.memberLabel(id),
+                  !enabled
+                      ? null
+                      : () {
+                          if (id == 0 || s.canAddressMember(id))
+                            _switch(id == 0 ? [] : [id], id);
+                        },
+                  key: Key('direct-$id'),
+                  small: true,
+                  hint: id == 0 ? '切回私聊' : '切换到 ${s.memberLabel(id)}',
+                  shorter: [id == 0 ? '私聊' : '$id 号'])),
+      ]);
+    });
+  }
+
   Widget addressButton() {
     if (_room.help != null) {
       return const Tap('仅自己 · 私聊 Cue', null,
@@ -540,7 +626,7 @@ extension _Audience on _Desk {
     final title = writingAnswer
         ? '仅自己 · 切回私聊'
         : invalid
-            ? '接收者失效 · 重新选择'
+            ? '切换收件人'
             : _recipient(s.targets, s.replyTo);
     return Tap(
       writingAnswer
@@ -549,7 +635,7 @@ extension _Audience on _Desk {
               ? title
               : sharing
                   ? '仅自己 · 转写有授权'
-                  : '仅自己 · ${s.members.length} 位成员',
+                  : '私聊 Cue',
       writingAnswer
           ? (composing || s.awaitingAcceptance ? null : () => _switch([], 0))
           : recipients,
@@ -570,7 +656,7 @@ extension _Audience on _Desk {
               writingAnswer ? '私聊' : '仅自己'
             ]
           : invalid
-              ? ['已失效']
+              ? ['切换']
               : [
                   '${s.targets.join('、')}${s.replyTo == 0 ? ' · 仅记录' : s.targets.length == 1 ? ' 号' : ' · ${s.replyTo} 回答'}',
                   if (s.targets.length > 1)
@@ -584,6 +670,7 @@ extension _Audience on _Desk {
   }
 
   void details(int id) {
+    var expanded = false;
     sheet('member', s.memberLabel(id), (refresh, close) {
       final m = s.member(id);
       if (m == null) return [const Text('成员已离开。', style: note)];
@@ -603,8 +690,7 @@ extension _Audience on _Desk {
       return [
         if (paused) Text('已暂停接收', style: label.copyWith(color: rust)),
         if (practice) ...practiceDetails(m, close),
-        ..._scope(m),
-        const Text('暂停或请离会停止当次输出和朗读。已发送的内容无法收回。', style: note),
+        ..._scope(m, expanded: expanded),
         if (m.number('busy') > 0)
           Tap('停止当次输出',
               () => s.room('cancel', {'id': id, 'serial': m.number('busy')}),
@@ -613,6 +699,11 @@ extension _Audience on _Desk {
           action(paused ? 'resume' : 'pause', paused ? '恢复接收' : '暂停接收'),
           action('leave', practice && m['phase'] != 'ended' ? '结束并请离' : '请离'),
         ]),
+        Tap(expanded ? '收起详情' : '共享与用量详情',
+            () => refresh(() => expanded = !expanded),
+            key: Key('room-scope-$id'),
+            small: true,
+            icon: expanded ? Icons.expand_less : Icons.expand_more),
         if (id == _room.current?.id)
           for (final draft in _room.savedDrafts.entries.toList().reversed) ...[
             const Divider(height: 20, color: line),

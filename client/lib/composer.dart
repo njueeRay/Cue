@@ -1,6 +1,54 @@
 part of 'desk.dart';
 
+// 仅用稳定成员 ID 和回答者区分投递目标。同名重邀不能取回旧身份的草稿。
+class _AudienceKey {
+  _AudienceKey(List<int> targets, this.reply)
+      : ids = List<int>.unmodifiable(targets.toList()..sort());
+  final List<int> ids;
+  final int reply;
+  @override
+  bool operator ==(Object other) =>
+      other is _AudienceKey &&
+      reply == other.reply &&
+      listEquals(ids, other.ids);
+  @override
+  int get hashCode => Object.hash(reply, Object.hashAll(ids));
+}
+
 extension _Composer on _Desk {
+  Iterable<_AudienceKey> get _unavailableDrafts => _room.drafts.keys
+      .whereType<_AudienceKey>()
+      .where((key) => key.ids.any((id) => !s.canAddressMember(id)));
+
+  void _showUnavailableDrafts() {
+    sheet(
+        'former-drafts',
+        '未发送的成员草稿',
+        (refresh, close) => [
+              if (_unavailableDrafts.isEmpty)
+                const Text('成员已恢复，可切回原收件人继续编辑。', style: note),
+              for (final key in _unavailableDrafts) ...[
+                Text(_recipient(key.ids, key.reply), style: label),
+                SelectableText(_room.drafts[key]!.text),
+                Wrap(alignment: WrapAlignment.end, children: [
+                  Tap('删除草稿', () {
+                    _room.drafts.remove(key);
+                    if (_unavailableDrafts.isEmpty) {
+                      close();
+                    } else {
+                      refresh(() {});
+                    }
+                  }, small: true),
+                  Tap('复制原稿', () {
+                    final value = _room.drafts[key];
+                    if (value != null)
+                      Clipboard.setData(ClipboardData(text: value.text));
+                  }, small: true, color: green),
+                ]),
+              ],
+            ]);
+  }
+
   Widget additions() => PopupMenuButton<String>(
         key: const Key('add'),
         tooltip: '添加',
@@ -13,6 +61,8 @@ extension _Composer on _Desk {
         onCanceled: restoreComposer,
         onSelected: (action) {
           switch (action) {
+            case 'former-drafts':
+              _showUnavailableDrafts();
             case 'invite':
               invite();
             case 'files':
@@ -29,6 +79,7 @@ extension _Composer on _Desk {
           for (final e in {
             'import': '添加附件',
             'invite': '邀请成员',
+            if (_unavailableDrafts.isNotEmpty) 'former-drafts': '未发送的成员草稿',
             'files': '本场资料',
             'skills': '选择技能',
             if (s.live) 'manual': '补录原话'
@@ -169,7 +220,9 @@ extension _Composer on _Desk {
         final constrained = compact && MediaQuery.sizeOf(context).height < 320;
         final explanation = !private
             ? addressed && !s.addressValid
-                ? '接收者失效，请重新选择。'
+                ? hasText
+                    ? '收件人不可用，原稿已保留。'
+                    : ''
                 : previousDraft && hasText
                     ? _room.savedDrafts.containsKey(_room.answer?.step)
                         ? '上一题草稿已留在练习详情中，仅自己可见。'
@@ -199,6 +252,9 @@ extension _Composer on _Desk {
                   ? '等待新题…'
                   : '点「作答」开始本题。',
           _ when writingAnswer => '本题草稿 · 点「答完了」才提交',
+          _ when addressed && !s.addressValid => '请切换到私聊或其他成员',
+          _ when addressed && s.targets.length > 1 && s.replyTo != 0 =>
+            '仅根据本条消息回答…',
           _ when addressed => s.replyTo == 0 ? '仅记录，不请求回答…' : '发给所选成员…',
           _ when _room.help != null => '私下问 Cue，可先引用题干…',
           _ when stagedFiles => '想让 Cue 怎么处理材料？',
@@ -250,7 +306,8 @@ extension _Composer on _Desk {
                               child: TextField(
                                 key: const Key('composer'),
                                 controller: input,
-                                readOnly: previousDraft,
+                                readOnly: previousDraft ||
+                                    addressed && !s.addressValid && !composing,
                                 focusNode: focus,
                                 selectAllOnFocus: false,
                                 // 听写的完成动作仅结束组词，保留连接和选区供下一次插入。
@@ -306,7 +363,7 @@ extension _Composer on _Desk {
                             child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: hasRoom
-                                    ? addressButton()
+                                    ? audienceBar()
                                     : Tap('仅自己 · $description', settings,
                                         key: const Key('options'),
                                         hint: '仅自己 · $description · 模型、推理与偏好',

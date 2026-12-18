@@ -58,11 +58,13 @@ extension RoomSession on CueSession {
         !roomPending('pause', id);
   }
 
+  bool canAddressMember(int id) =>
+      id > 0 && _available(id) && member(id)!['practice'] != true;
+
   bool _validTargets(List<int> ids, int reply) =>
       (reply == 0 || ids.contains(reply)) &&
       ids.toSet().length == ids.length &&
-      ids.every(
-          (id) => id > 0 && _available(id) && member(id)!['practice'] != true);
+      ids.every(canAddressMember);
   bool get addressValid => !_room.invalid && _validTargets(targets, replyTo);
 
   void address(List<int> ids, int replyTo) {

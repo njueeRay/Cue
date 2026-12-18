@@ -1,7 +1,7 @@
 name: cue_client
 description: Cue 对话、现场与复盘的 Flutter 客户端
 publish_to: none
-version: 0.8.1+13
+version: 0.9.0+14
 
 environment:
   sdk: '>=3.6.0 <4.0.0'

@@ -109,6 +109,59 @@ void main() {
   bool disabled(WidgetTester t, String id) =>
       t.widget<Tap>(key(id)).run == null;
 
+  testWidgets('只填职责即可私密加入，保留当前成员和未发草稿', (t) async {
+    state([member(1)]);
+    await mount(t, const Size(360, 316));
+    await tap(t, 'room-address');
+    await tap(t, 'room-reply-1');
+    await enter(t, '原草稿');
+    await tap(t, 'add');
+    await tap(t, 'room-invite');
+    expect(key('room-history'), findsNothing);
+    expect(key('room-preview'), findsNothing);
+    await enter(t, '   ', 'room-role');
+    expect(disabled(t, 'room-join'), isTrue);
+    await enter(t, '检查工期风险', 'room-role');
+    await tap(t, 'room-join');
+    expect(sent.single['op'], 'join');
+    expect(sent.single['name'], '成员');
+    expect(sent.single['role'], '检查工期风险');
+    expect(sent.single['practice'], isFalse);
+    for (final field in ['docs', 'channels', 'topic', 'history']) {
+      expect(sent.single[field], isEmpty);
+    }
+    state([
+      member(1),
+      member(2, {'name': '成员'})
+    ]);
+    ack(sent.single);
+    await t.pumpAndSettle();
+    expect(s.targets, [1]);
+    expect(s.replyTo, 1);
+    expect(draft(t), '原草稿');
+  });
+
+  testWidgets('同名成员单选即切换，离场后直接选其他人，不带出原稿', (t) async {
+    state([member(1), member(2)]);
+    await mount(t);
+    await tap(t, 'room-address');
+    expect(key('room-target-1'), findsNothing);
+    expect(key('room-record'), findsNothing);
+    expect(key('room-apply'), findsNothing);
+    await tap(t, 'room-reply-1');
+    await enter(t, '仅给一号');
+    state([member(2)]);
+    await t.pumpAndSettle();
+    await tap(t, 'room-address');
+    expect(key('room-remove-invalid'), findsNothing);
+    expect(key('room-private'), findsOneWidget);
+    await tap(t, 'room-reply-2');
+    expect(s.targets, [2]);
+    expect(s.replyTo, 2);
+    expect(draft(t), isEmpty);
+    expect(sent, isEmpty);
+  });
+
   testWidgets('从原入口邀请，授权预览、资料版本、失败重试和无授权重邀', (t) async {
     void docs(int rev) => emit('context', {
           'rev': rev,
@@ -124,13 +177,14 @@ void main() {
     await enter(t, '私人内容');
     await tap(t, 'add');
     await tap(t, 'room-invite');
-    expect(key('room-doc-prep'), findsNothing);
-    expect(key('room-doc-private'), findsNothing);
-    expect(disabled(t, 'room-preview'), isTrue);
+    expect(disabled(t, 'room-join'), isTrue);
     await enter(t, '甲' * 41, 'room-name');
     await enter(t, '审查文字', 'room-role');
-    expect(disabled(t, 'room-preview'), isTrue);
+    expect(disabled(t, 'room-join'), isTrue);
     await enter(t, '核对员', 'room-name');
+    await tap(t, 'room-options');
+    expect(key('room-doc-prep'), findsNothing);
+    expect(key('room-doc-private'), findsNothing);
     await enter(t, '共享主题', 'room-topic');
     await enter(t, '同意分享的摘录', 'room-history');
     await tap(t, 'room-doc-project');
@@ -175,6 +229,9 @@ void main() {
     expect(s.targets, isEmpty);
     await tap(t, 'room-address');
     await tap(t, 'room-detail-1');
+    expect(find.textContaining('独立线程'), findsNothing);
+    await tap(t, 'room-scope-1');
+    expect(find.textContaining('独立线程'), findsOneWidget);
     await tap(t, 'room-leave-1');
     expect(sent.last['op'], 'leave');
     state([]);
@@ -184,7 +241,6 @@ void main() {
     await tap(t, 'add');
     await tap(t, 'room-invite');
     await tap(t, 'room-reinvite-0');
-    await tap(t, 'room-preview');
     await tap(t, 'room-join');
     expect(sent.last['name'], '核对员');
     for (final field in ['docs', 'channels', 'topic', 'history']) {
@@ -199,6 +255,7 @@ void main() {
     await mount(t);
     await enter(t, '自己的草稿');
     await tap(t, 'room-address');
+    await tap(t, 'room-more');
     await tap(t, 'room-target-1');
     await tap(t, 'room-reply-2');
     await tap(t, 'room-apply');
@@ -212,6 +269,7 @@ void main() {
     await t.pumpAndSettle();
     expect(draft(t), '下一条');
     await tap(t, 'room-address');
+    await tap(t, 'room-more');
     await tap(t, 'room-record');
     await tap(t, 'room-apply');
     await enter(t, '记录');
@@ -249,7 +307,6 @@ void main() {
     await t.pumpAndSettle();
     await tap(t, 'room-address');
     await tap(t, 'room-reply-2');
-    await tap(t, 'room-apply');
     await enter(t, '讨论');
     await tap(t, 'send');
     expect(sent.last['op'], 'send');
@@ -382,6 +439,7 @@ void main() {
     await tap(t, 'room-invite');
     await enter(t, '主持', 'room-name');
     await enter(t, '围绕口播逐题练习', 'room-role');
+    await tap(t, 'room-options');
     await tap(t, 'room-mic');
     await tap(t, 'room-practice');
     expect(key('room-mic'), findsNothing);
@@ -659,7 +717,6 @@ void main() {
     await tap(t, 'room-address');
     expect(find.textContaining('点名可见 · 系统声音'), findsOneWidget);
     await tap(t, 'room-reply-1');
-    await tap(t, 'room-apply');
     await enter(t, '未发');
     await tap(t, 'room-address');
     await tap(t, 'room-detail-1');
@@ -677,7 +734,7 @@ void main() {
     ack(sent.last);
     await t.pumpAndSettle();
     expect(s.addressValid, isFalse);
-    await tap(t, 'room-apply');
+    await tap(t, 'room-reply-1');
     expect(s.addressValid, isTrue);
     expect(draft(t), '未发');
     emit('importPending', {'count': 1});
@@ -839,7 +896,6 @@ void main() {
       expect(draft(t), '更新后的私人草稿');
       await tap(t, 'room-address');
       await tap(t, 'room-reply-4');
-      await tap(t, 'room-apply');
       expect(draft(t), isEmpty);
       expect(sent.single['text'], '原稿');
     });

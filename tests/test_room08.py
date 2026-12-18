@@ -137,6 +137,49 @@ class Rooms(unittest.TestCase):
         for t in ("DURING_PAUSE", "ACROSS_RESUME", "BEFORE_PAUSE", "DERIVATIVE"):
             self.assertNotIn(t, body)
 
+    def test_group_answer_uses_only_explicit_message_and_role(self):
+        self.room("join", role="REVIEW", history="EXCERPT_A", topic="TOPIC_A",
+                  docs=["SHARED"], channels=["mic"])
+        self.room("join", role="RECORD", docs=["OTHER"])
+        self.time = 110.
+        self.spoken("SPEECH_A", 101, 103)
+        self.send(1, text="ONLY_A")
+        self.assertIn("DOC_SHARED", self.finish(1, "DERIVED_A"))
+        self.send(1, targets=[1, 2], text="GROUP_INPUT")
+        shared = self.finish(2, "GROUP_REPLY")
+        self.assertIn("REVIEW", shared)
+        self.assertIn("GROUP_INPUT", shared)
+        for tag in ("EXCERPT_A", "TOPIC_A", "DOC_SHARED", "DOC_OTHER",
+                    "SPEECH_A", "ONLY_A", "DERIVED_A"):
+            self.assertNotIn(tag, shared)
+        self.send(2)
+        body = self.finish(3)
+        self.assertIn("GROUP_INPUT", body)
+        self.assertNotIn("GROUP_REPLY", body)
+        self.room("pause", id=2)
+        self.send(1, targets=[1, 2], text="BLOCKED", ok=False)
+        self.send(1)
+        body = self.finish(4)
+        self.assertIn("DERIVED_A", body)
+        self.assertNotIn("BLOCKED", body)
+        self.assertEqual(len(self.pipe.rpc("turn/start")), 4)
+
+    def test_group_retry_keeps_restricted_input_and_single_record(self):
+        self.room("join", history="EXCERPT_A", docs=["SHARED"])
+        self.room("join")
+        self.send(2, text="HOLD")
+        self.wait(1)
+        serial = self.send(1, targets=[1, 2], text="ASK_GROUP")["serial"]
+        self.room("cancel", id=1, serial=serial)
+        self.room("retry", id=1, serial=serial)
+        self.finish(1)
+        body = self.finish(2)
+        self.assertIn("ASK_GROUP", body)
+        self.assertNotIn("EXCERPT_A", body)
+        self.assertNotIn("DOC_SHARED", body)
+        self.send(2)
+        self.assertEqual(self.finish(3).count("ASK_GROUP"), 1)
+
     def test_named_or_recorded_no_broadcast_no_late_delivery(self):
         for _ in range(3):
             self.room("join")

@@ -294,9 +294,14 @@ class Room:
         recent = w.ordered(t for t in w.turns if allowed(t["id"]))[-32:]
         return {t["id"]: [w.turn_channels[t["id"]], t["text"]] for t in recent}
 
-    def _delivery(self, m, op, text):
-        audio = self._audio(m)
-        prompt = m.prompt(op, text, audio)
+    def _delivery(self, m, op, text, *, group=False):
+        # 多人只共同授权本次正文。单独构造输入，避免新增的成员字段意外扩大范围。
+        audio = {} if group else self._audio(m)
+        if group:
+            prompt = ("你是 Cue 受邀成员。只根据本次输入回答，不调用工具。"
+                      + _TASKS[op] + "\n" + _json(dict(职责=m.role, 本次输入=text)))
+        else:
+            prompt = m.prompt(op, text, audio)
         review_space = None
         if op in ("begin", "submit", "skip"):
             review_space = m.review_space(op, text)
@@ -345,7 +350,7 @@ class Room:
         cost = _cost("用户", text)
         for p in people:
             p.check_space(cost, answering=p is m)
-        job = self._delivery(m, "send", text) if m else None
+        job = self._delivery(m, "send", text, group=len(people) > 1) if m else None
         for p in people:
             if p is not m:
                 p.log.append(Record(("用户", text), independent=True))
